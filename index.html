@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>戀語大學校園匿名網</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700;900&display=swap');
+
+        :root {
+            --bg-color: #0d0f12;
+            --card-bg: rgba(25, 30, 36, 0.7);
+            --primary-color: #00ffcc;
+            --secondary-color: #ff007f;
+            --text-main: #e0e6ed;
+            --text-muted: #8b9bb4;
+            --border-color: rgba(0, 255, 204, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 255, 204, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(255, 0, 127, 0.05), transparent 25%);
+            background-attachment: fixed;
+        }
+
+        /* 登入與讀取畫面 */
+        #login-screen, #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #050505;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease-in-out;
+        }
+
+        .cyber-box {
+            background: rgba(10, 15, 20, 0.9);
+            border: 1px solid var(--primary-color);
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.2), inset 0 0 10px rgba(0, 255, 204, 0.1);
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .cyber-box h1 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px var(--primary-color);
+            letter-spacing: 2px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .cyber-input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--text-muted);
+            color: white;
+            border-radius: 5px;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        .cyber-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.3);
+        }
+
+        .cyber-btn {
+            background: transparent;
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            padding: 12px 30px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+            font-weight: bold;
+            letter-spacing: 1px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .cyber-btn:hover {
+            background: var(--primary-color);
+            color: #000;
+            box-shadow: 0 0 15px var(--primary-color);
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* 終端機讀取動畫 */
+        .terminal-loader {
+            color: var(--primary-color);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.2em;
+            text-align: left;
+            width: 300px;
+        }
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 1.2em;
+            background: var(--primary-color);
+            animation: blink 1s step-end infinite;
+            vertical-align: bottom;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* 論壇主體 */
+        #forum-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            padding-bottom: 100px;
+            display: none;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        header {
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            position: sticky;
+            top: 0;
+            background: rgba(13, 15, 18, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+            padding-top: 20px;
+        }
+
+        .board-name {
+            color: var(--secondary-color);
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: inline-block;
+            padding: 4px 10px;
+            background: rgba(255, 0, 127, 0.1);
+            border-radius: 4px;
+        }
+
+        h1.thread-title {
+            font-size: 1.5em;
+            line-height: 1.4;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* 留言卡片 */
+        .post {
+            background: var(--card-bg);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            border-bottom: 1px dashed rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+
+        .floor-num { color: var(--primary-color); font-weight: bold; }
+        .author-id { color: var(--text-muted); }
+        .post-content { line-height: 1.6; font-size: 1.05em; word-wrap: break-word; }
+        
+        .op-post {
+            border: 1px solid var(--primary-color);
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.1);
+        }
+
+        /* 底部輸入框 */
+        #reply-area {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100vw;
+            background: rgba(15, 18, 22, 0.95);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid var(--border-color);
+            padding: 15px 0;
+            display: none;
+            z-index: 100;
+        }
+
+        .reply-container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            gap: 10px;
+            padding: 0 20px;
+        }
+
+        #reply-input {
+            flex-grow: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 1em;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        #reply-input:focus { border-color: var(--primary-color); }
+
+        #send-btn {
+            background: var(--primary-color);
+            color: #000;
+            border: none;
+            border-radius: 30px;
+            padding: 0 25px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--primary-color);
+        }
+        
+        .system-msg {
+            text-align: center;
+            color: var(--secondary-color);
+            margin: 30px 0;
+            font-size: 0.9em;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- 登入畫面 -->
+    <div id="login-screen">
+        <div class="cyber-box">
+            <h1>戀大匿名網路系統</h1>
+            <div class="input-group">
+                <label>請輸入您的學號 / AC 帳號</label>
+                <input type="text" class="cyber-input" placeholder="例如: B114002...">
+            </div>
+            <div class="input-group">
+                <label>設定本次發言暱稱</label>
+                <input type="text" id="username-input" class="cyber-input" placeholder="輸入你想用的超派暱稱...">
+            </div>
+            <button class="cyber-btn" onclick="startLogin()">登入連線</button>
+        </div>
+    </div>
+
+    <!-- 讀取畫面 -->
+    <div id="loading-screen" class="hidden">
+        <div class="terminal-loader">
+            <div id="term-text"></div>
+            <div class="cursor"></div>
+        </div>
+    </div>
+
+    <!-- 論壇主體 -->
+    <div id="forum-container">
+        <header>
+            <div class="board-name">戀大告白牆 / 閒聊版</div>
+            <h1 class="thread-title">【閒聊】歷史系那個灰藍髮帥哥（兼Isolated貝斯手）到底有沒有對象？</h1>
+        </header>
+
+        <main id="thread">
+            <!-- 初始貼文 -->
+            <div class="post op-post">
+                <div class="post-header"><span class="floor-num">B0 (原PO)</span><span class="author-id">匿名</span></div>
+                <div class="post-content">昨天去看話劇社公演，居然被一個臨演帥到了！雖然他整場只是一棵樹，但他那個灰藍色M字瀏海、碎金眼瞳，左邊還有斷眉跟耳骨釘！<br>聽說他是歷史系的研究生，還是獨立樂團「Isolated」的貝斯手Shaw。求問這位高嶺之花單身嗎？求IG！！在線等，挺急的！</div>
+            </div>
+            <div class="post"><div class="post-header"><span class="floor-num">B1</span><span class="author-id">匿名</span></div><div class="post-content">勸退原PO，人家死會很久了。歷史系名草早有主。</div></div>
+            <div class="post"><div class="post-header"><span class="floor-num">B2</span><span class="author-id">匿名</span></div><div class="post-content">蛤？？？凌肖有女朋友？？？他那種看起來誰都不鳥的狂犬，到底會談怎樣的戀愛啊？</div></div>
+            <div class="post"><div class="post-header"><span class="floor-num">B3</span><span class="author-id">匿名</span></div><div class="post-content">只有我聽說他是被包養的小白臉嗎？？？說什麼女友其實是個超有錢的女老闆，給他買幾萬塊的貝斯都不眨眼的。</div></div>
+            <div class="post"><div class="post-header"><span class="floor-num">B4</span><span class="author-id">匿名</span></div><div class="post-content">靠北，這設定有點帶感？「富婆與她桀驁不馴的小狼狗」？阿姨我不想努力了.jpg</div></div>
+            <div class="post"><div class="post-header"><span class="floor-num">B5</span><span class="author-id">匿名</span></div><div class="post-content">但他超常蹺課去玩滑板欸，結果還是拿獎學金，這智商不像是需要被包養的吧？</div></div>
+            <div class="post"><div class="post-header"><span class="floor-num">B6</span><span class="author-id">匿名</span></div><div class="post-content">說到包養傳聞，有次聽鼓手Fitch（有養拉不拉多的酷哥）在台上拿麥克風吐槽說：「肖仔又要趕去接金主下班了。」</div></div>
+            <div class="post"><div class="post-header"><span class="floor-num">B7</span><span class="author-id">匿名</span></div><div class="post-content">臥槽！！Fitch親口說的！？所以金主傳言是真的！！！</div></div>
+            <div class="post"><div class="post-header"><span class="floor-num">B8</span><span class="author-id">匿名</span></div><div class="post-content">有人去過他們駐唱的Live House嗎？我有次看到一個穿著像剛下班的女生直接走進他們的專屬休息室。凌肖看到她進來，眼神瞬間變了，還把沙發上的外套拿起來給女生墊著。</div></div>
+            <div class="post"><div class="post-header"><span class="floor-num">B9</span><span class="author-id">匿名</span></div><div class="post-content">這什麼傲嬌教科書。殺了我助助興吧。</div></div>
+            <div class="post"><div class="post-header"><span class="floor-num">B10</span><span class="author-id">匿名</span></div><div class="post-content">凌肖要是看到這樓，絕對會用他的電蚊拍電死你們。</div></div>
+
+            <!-- 動態插入留言的錨點 -->
+            <div id="dynamic-posts"></div>
+            
+            <div class="system-msg">--- 你已捲動到最底端，加入討論吧！ ---</div>
+        </main>
+    </div>
+
+    <!-- 玩家輸入區 -->
+    <div id="reply-area">
+        <div class="reply-container">
+            <input type="text" id="reply-input" placeholder="發表你的高見... (按 Enter 傳送)" autocomplete="off">
+            <button id="send-btn" onclick="postReply()">推文</button>
+        </div>
+    </div>
+
+    <script>
+        // 變數設定
+        let currentFloor = 11;
+        let playerName = "匿名";
+        let playerReplyCount = 0; // 記錄玩家回覆次數，用來推進劇情
+
+        // 登入流程與動畫
+        function startLogin() {
+            const nameInput = document.getElementById('username-input').value.trim();
+            if (nameInput) {
+                playerName = nameInput;
+            }
+
+            document.getElementById('login-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('loading-screen').classList.remove('hidden');
+                runTerminalAnimation();
+            }, 800);
+        }
+
+        // 終端機打字效果
+        function runTerminalAnimation() {
+            const textElement = document.getElementById('term-text');
+            const messages = [
+                "Connecting to Lianyu Campus Network...",
+                "Bypassing firewall...",
+                "Accessing Anonymous Board..."
+            ];
+            
+            let msgIndex = 0;
+            let charIndex = 0;
+
+            function typeWriter() {
+                if (msgIndex < messages.length) {
+                    if (charIndex < messages[msgIndex].length) {
+                        textElement.innerHTML += messages[msgIndex].charAt(charIndex);
+                        charIndex++;
+                        setTimeout(typeWriter, 30);
+                    } else {
+                        textElement.innerHTML += "<br>";
+                        msgIndex++;
+                        charIndex = 0;
+                        setTimeout(typeWriter, 200);
+                    }
+                } else {
+                    setTimeout(enterForum, 500);
+                }
+            }
+            typeWriter();
+        }
+
+        // 進入論壇
+        function enterForum() {
+            document.getElementById('loading-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('forum-container').style.display = 'block';
+                document.getElementById('reply-area').style.display = 'block';
+                window.scrollTo(0, document.body.scrollHeight);
+            }, 800);
+        }
+
+        // 監聽 Enter 鍵
+        document.getElementById("reply-input").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                postReply();
+            }
+        });
+
+        // 玩家發布留言
+        function postReply() {
+            const inputField = document.getElementById('reply-input');
+            const content = inputField.value.trim();
+            
+            if (!content) return; // 空白防呆
+
+            const container = document.getElementById('dynamic-posts');
+            const playerFloorNum = currentFloor; // 記住玩家這則留言是第幾樓
+            
+            // 建立玩家的留言卡片
+            const postHTML = `
+                <div class="post" style="border-left: 4px solid var(--secondary-color);">
+                    <div class="post-header">
+                        <span class="floor-num">B${currentFloor}</span>
+                        <span class="author-id" style="color:var(--secondary-color); font-weight:bold;">${playerName} (你)</span>
+                    </div>
+                    <div class="post-content">${escapeHTML(content)}</div>
+                </div>
+            `;
+            
+            container.insertAdjacentHTML('beforeend', postHTML);
+            currentFloor++;
+            inputField.value = ""; 
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+
+            // 觸發 NPC 劇情回應
+            triggerStoryEvents(playerFloorNum);
+        }
+
+        // 簡單防止 HTML injection
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+
+        // 劇情推進系統
+        function triggerStoryEvents(playerFloorNum) {
+            const container = document.getElementById('dynamic-posts');
+            
+            // 劇情文本陣列（依據玩家留言的次數，按順序丟出劇情）
+            const storyStages = [
+                // 階段 1：開啟副本
+                [
+                    `回覆 B${playerFloorNum}：笑死，你這發言有毒！`,
+                    "欸不是，先別管小白臉了，今晚Isolated在「夜色Live House」有專場，聽說女主角會去欸！",
+                    "真假？！那我現在出發去卡位還來得及嗎？我要去看野生富婆！"
+                ],
+                // 階段 2：前線戰報 - 女主角登場
+                [
+                    `回覆 B${playerFloorNum}：B${playerFloorNum} 根本突破盲點！！！`,
+                    "【前線戰報】幹幹幹！我現在在Live House現場，剛才有個超有氣質的女生進去了！直接進後台！",
+                    "臥槽！樓上展開說說！長怎樣？是不是傳說中的霸道女總裁？",
+                    "太暗了看不清臉，但腿很長！而且吉他手Randal大哥還特地出來幫她開門！這待遇絕對是金主沒跑了！"
+                ],
+                // 階段 3：前線戰報 - 凌肖砸外套
+                [
+                    `回覆 B${playerFloorNum}：這瓜越來越香了，敲碗求更多內幕！`,
+                    "【前線戰報更新】笑死我了，凌肖剛在台上試音，看到那女生在台下，直接把貝斯丟給Adam，跑下去把自己的外套砸在女生頭上！",
+                    "砸在頭上？？？這是什麼家暴現場（誤）",
+                    "不是啦！是因為冷氣太強，他怕女老闆冷到啦！乾，雖然動作超粗魯，但看女生的眼神拉絲啊救命！！"
+                ],
+                // 階段 4：前線戰報 - 警告
+                [
+                    `回覆 B${playerFloorNum}：靠北，我也想被這樣砸外套！凌肖這什麼傲嬌絕緣體！`,
+                    "【前線高能】Fitch剛剛對著麥克風說：「肖仔，口水擦一下，要開演了。」",
+                    "哈哈哈哈哈哈Fitch真的是補刀王！！！悶騷酷哥吐槽最致命！",
+                    "警告！凌肖剛剛對著台下比中指了，他說誰再把今晚的事發到學校論壇，他就順著IP過去砸了誰的電腦。"
+                ],
+                // 階段 5：被黑客入侵彩蛋
+                [
+                    `回覆 B${playerFloorNum}：完了，我們會不會被滅口？`,
+                    "【SYSTEM ERROR】警告：您的連線已被不明IP鎖定，疑似遭到異常雷電干擾...",
+                    "等等，我螢幕怎麼在閃？",
+                    "靠北我的也是！凌肖駭進來了嗎？歷史系為什麼會駭客技術啊啊啊啊（斷線）"
+                ]
+            ];
+
+            let stageReplies = [];
+            if (playerReplyCount < storyStages.length) {
+                stageReplies = storyStages[playerReplyCount];
+            } else {
+                // 劇情跑完後的隨機廢話回覆
+                const randomReplies = [
+                    "樓上還活著嗎？我都快被閃瞎了。",
+                    "（系統提示：該用戶已被雷電烤焦）",
+                    "阿彌陀佛，希望我們明天的電腦還能開機。",
+                    `回覆 B${playerFloorNum}：不敢說話了，我怕我的鍵盤漏電。`
+                ];
+                stageReplies = [randomReplies[Math.floor(Math.random() * randomReplies.length)]];
+            }
+
+            // 依序發布 NPC 留言（模擬真人打字的時間差）
+            let delay = 1000;
+            stageReplies.forEach((text) => {
+                setTimeout(() => {
+                    const isSystem = text.includes("SYSTEM ERROR");
+                    const textColor = isSystem ? "color: var(--secondary-color); font-weight: bold;" : "";
+                    const name = isSystem ? "SYSTEM_ADMIN" : "匿名";
+                    
+                    const postHTML = `
+                        <div class="post">
+                            <div class="post-header">
+                                <span class="floor-num">B${currentFloor}</span>
+                                <span class="author-id" style="${textColor}">${name}</span>
+                            </div>
+                            <div class="post-content" style="${textColor}">${text}</div>
+                        </div>
+                    `;
+                    
+                    document.getElementById('dynamic-posts').insertAdjacentHTML('beforeend', postHTML);
+                    currentFloor++;
+                    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+                }, delay);
+                
+                // 每一層樓的回覆間隔 1.5 秒 ~ 2.5 秒
+                delay += 1500 + (Math.random() * 1000); 
+            });
+
+            playerReplyCount++; // 推進劇情進度
+        }
+    </script>
+</body>
+</html>
